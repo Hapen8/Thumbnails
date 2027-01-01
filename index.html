@@ -186,7 +186,7 @@ h1:empty,.sub:empty{display:none}
 .gd-sub{display:block;font-size:13.5px;color:var(--mute)}
 .gd-note{margin:12px 0 0;font-size:13.5px;color:var(--mute)}
 /* 팝업 */
-.lb{position:fixed;inset:0;background:rgba(8,10,14,.86);display:none;align-items:center;justify-content:center;padding:70px 20px 24px;z-index:10;outline:none;touch-action:none;overscroll-behavior:contain}
+.lb{position:fixed;inset:0;background:rgba(8,10,14,.86);display:none;align-items:center;justify-content:center;padding:70px 20px 24px;z-index:10;outline:none}
 .lb.on{display:flex}
 .lb.doc{position:absolute;inset:auto;left:0;right:0;top:0;height:var(--dh,100%);padding:0}
 .lb.doc.on{display:block}
@@ -204,8 +204,9 @@ h1:empty,.sub:empty{display:none}
 .lbbar{margin-top:14px;display:flex;align-items:center;gap:6px;padding:6px;border-radius:999px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.16)}
 .lbbar button{width:40px;height:40px;border-radius:50%;border:0;background:rgba(255,255,255,.14);color:#fff;font-size:20px;line-height:1;cursor:pointer}
 .lbn{min-width:72px;text-align:center;color:#fff;font-size:13px;font-variant-numeric:tabular-nums}
-:root.emb,:root.emb body{scrollbar-width:none;-ms-overflow-style:none}
-:root.emb::-webkit-scrollbar,:root.emb body::-webkit-scrollbar{display:none}
+html.emb,html.emb body{overflow:hidden!important;scrollbar-width:none;-ms-overflow-style:none}
+html.emb::-webkit-scrollbar,html.emb body::-webkit-scrollbar{display:none}
+html.emb.emb-scroll,html.emb.emb-scroll body{overflow-y:auto!important}
 :focus-visible{outline:3px solid var(--accent);outline-offset:3px}
 </style>
 </head>
@@ -250,8 +251,8 @@ const esc=s=>String(s).replace(/[&<>"]/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",
 const U=s=>/^data:/.test(s)?s:encodeURI(s);
 const calm=matchMedia("(prefers-reduced-motion: reduce)").matches;
 const embedded=window.parent!==window;
-if(embedded)document.documentElement.classList.add("emb");
 const demo=/[?&]demo=1/.test(location.search);
+if(embedded&&!demo)document.documentElement.classList.add("emb");
 let all=[],cur=[],cat="전체",CFG=null,SPEED=28,lastKey="",lastPS="",parentReady=false;
 let lanes=[],vis=true,drag=null,moved=false,sel=null,selT=0;
 
@@ -522,6 +523,11 @@ new ResizeObserver(()=>{
   if(lastW&&Math.abs(w-lastW)>40&&all.length){clearTimeout(rz);rz=setTimeout(drawGrid,200)}
   lastW=w;
 }).observe(gridEl);
+if(embedded&&!demo){
+  /* 높이가 모자랄 때만(내용이 잘리지 않게) 안쪽 스크롤을 허용해요. 높이가 충분하면 스크롤이 전혀 없어요 */
+  const chk=()=>document.documentElement.classList.toggle("emb-scroll",$(".wrap").getBoundingClientRect().height>innerHeight+2);
+  new ResizeObserver(chk).observe($(".wrap"));addEventListener("resize",chk);
+}
 if(embedded){
   const post=()=>parent.postMessage({type:"gallery-height",h:Math.ceil($(".wrap").getBoundingClientRect().height)},"*");
   new ResizeObserver(post).observe($(".wrap"));
@@ -593,7 +599,6 @@ $("#lbX").addEventListener("click",lbClose);
 $("#lbP").addEventListener("click",e=>{e.stopPropagation();lbShow(lbN-1)});
 $("#lbNx").addEventListener("click",e=>{e.stopPropagation();lbShow(lbN+1)});
 $("#lb").addEventListener("click",e=>{if(["lb","lbW","lbF"].includes(e.target.id))lbClose()});
-$("#lb").addEventListener("wheel",e=>e.preventDefault(),{passive:false});
 const lbImg=$("#lbImg");
 if(!calm){
   lbImg.addEventListener("mousemove",e=>{
